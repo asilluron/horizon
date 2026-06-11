@@ -46,6 +46,31 @@ export interface HorizonIssueGroup {
   titles: string[];
 }
 
+/** Plain-language issue state vocabulary (mapped from Linear state types). */
+export type IssueState = "done" | "in_progress" | "todo";
+
+/**
+ * A single issue, for the initiative drill-in view. Timestamps are full ISO
+ * datetimes (Linear's `startedAt` / `completedAt`), not bare dates.
+ */
+export interface HorizonIssue {
+  id: string;
+  /** Human identifier, e.g. "ARR-1125". */
+  identifier: string;
+  title: string;
+  state: IssueState;
+  /** When work began; missing → not yet started. */
+  startedAt?: string;
+  /** When work finished; missing → still open. */
+  completedAt?: string;
+  estimate?: number;
+  assignee?: HorizonLead;
+  /** Ids of issues that must finish before this one (drawn as arrows). */
+  blockedByIds?: string[];
+  /** Linear URL; shown only when `showLinearLinks` is enabled. */
+  url?: string;
+}
+
 export interface HorizonProject {
   id: string;
   name: string;
@@ -65,6 +90,8 @@ export interface HorizonProject {
   milestones?: HorizonMilestone[];
   issueCounts?: HorizonIssueCounts;
   issueGroups?: HorizonIssueGroup[];
+  /** Full issue list; powers the initiative drill-in view when present. */
+  issues?: HorizonIssue[];
   /** Sum of issue estimates; used as the project's weight in release progress. */
   estimateTotal?: number;
   /** Linear URL; shown only when `showLinearLinks` is enabled. */
@@ -112,4 +139,10 @@ export const HEALTH_LABELS: Record<ProjectHealth, string> = {
   on_track: "On track",
   at_risk: "At risk",
   off_track: "Off track",
+};
+
+export const ISSUE_STATE_LABELS: Record<IssueState, string> = {
+  done: "Done",
+  in_progress: "In progress",
+  todo: "Not started",
 };

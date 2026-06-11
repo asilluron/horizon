@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
-import type { HorizonData, HorizonProject } from "../types";
-import { computeLayout } from "./layout";
+import type { HorizonData, HorizonIssue, HorizonProject } from "../types";
+import { computeLayout, OTHER_WORK } from "./layout";
+import { axisTicks, computeInitiativeView } from "./initiativeView";
 import { parseISODate, DAY, QUARTER_DAYS } from "./time";
 
 const proj = (o: Partial<HorizonProject> & Pick<HorizonProject, "id">): HorizonProject => ({
@@ -94,5 +95,78 @@ describe("computeLayout", () => {
     const layout = computeLayout(data, { ...opts, initiativeIds: ["i2"] });
     expect(layout.groups).toHaveLength(1);
     expect(layout.groups[0].initiative?.id).toBe("i2");
+  });
+});
+
+describe("computeInitiativeView", () => {
+  const issue = (o: Partial<HorizonIssue> & Pick<HorizonIssue, "id">): HorizonIssue => ({
+    identifier: o.id.toUpperCase(),
+    title: o.id,
+    state: "done",
+    ...o,
+  });
+  const NOW = parseISODate("2026-06-15").getTime();
+  const data: HorizonData = {
+    initiatives: [
+      { id: "i1", name: "One" },
+      { id: "i2", name: "Two" },
+    ],
+    projects: [
+      proj({
+        id: "a",
+        initiativeId: "i1",
+        issues: [
+          issue({ id: "x2", startedAt: "2026-06-03T10:00:00Z", completedAt: "2026-06-05T16:00:00Z",
+                  blockedByIds: ["x1", "elsewhere"] }),
+          issue({ id: "x3", state: "todo" }),
+          issue({ id: "x1", startedAt: "2026-06-01T09:00:00Z", completedAt: "2026-06-02T17:00:00Z" }),
+          issue({ id: "x4", state: "in_progress", startedAt: "2026-06-06T09:00:00Z",
+                  blockedByIds: ["x2"] }),
+        ],
+      }),
+      proj({ id: "b", initiativeId: "i2", issues: [issue({ id: "y1", state: "todo" })] }),
+      proj({ id: "c", issues: [issue({ id: "z1", state: "todo" })] }), // no initiative
+      proj({ id: "d", initiativeId: "i1" }), // no issues → no section
+    ],
+  };
+
+  it("groups issues by project, started first in start order, queued last", () => {
+    const m = computeInitiativeView(data, data.initiatives[0], NOW);
+    expect(m.sections.map((s) => s.project.id)).toEqual(["a"]);
+    expect(m.sections[0].rows.map((r) => r.issue.id)).toEqual(["x1", "x2", "x4", "x3"]);
+  });
+
+  it("keeps only blocked-by links whose endpoints are both in view", () => {
+    const m = computeInitiativeView(data, data.initiatives[0], NOW);
+    expect(m.links).toEqual([
+      { fromId: "x1", toId: "x2" },
+      { fromId: "x2", toId: "x4" },
+    ]);
+  });
+
+  it("counts states and pads the time domain around earliest start and now", () => {
+    const m = computeInitiativeView(data, data.initiatives[0], NOW);
+    expect(m.counts).toEqual({ total: 4, completed: 2, inProgress: 1 });
+    expect(m.minTime).toBeLessThan(new Date("2026-06-01T09:00:00Z").getTime());
+    expect(m.maxTime).toBeGreaterThan(NOW); // open x4 bar runs to now
+  });
+
+  it("routes projects without a known initiative to Other work", () => {
+    const m = computeInitiativeView(data, OTHER_WORK, NOW);
+    expect(m.sections.map((s) => s.project.id)).toEqual(["c"]);
+  });
+});
+
+describe("axisTicks", () => {
+  const t0 = parseISODate("2026-06-01").getTime();
+  it("adapts granularity to the span", () => {
+    const hourly = axisTicks(t0, t0 + DAY / 2);
+    expect(hourly.length).toBeGreaterThan(6); // hour steps
+    const daily = axisTicks(t0, t0 + 10 * DAY);
+    expect(daily).toHaveLength(11); // day steps, endpoints inclusive
+    const weekly = axisTicks(t0, t0 + 60 * DAY);
+    expect(weekly.length).toBeLessThanOrEqual(9); // week steps
+    const monthly = axisTicks(t0, t0 + 400 * DAY);
+    expect(monthly.length).toBeLessThanOrEqual(14); // month steps
   });
 });

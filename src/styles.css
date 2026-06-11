@@ -710,6 +710,168 @@
   font-size: 12px;
 }
 
+/* ---------- Initiative drill-in view ---------- */
+.hz-rail-name--link {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: none;
+  background: none;
+  text-align: left;
+  color: var(--hz-horizon);
+  cursor: pointer;
+  font-family: var(--hz-font-display);
+  font-weight: 600;
+  font-size: 14px;
+  font-stretch: semi-expanded;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.hz-rail-name--link:hover {
+  text-decoration: underline;
+}
+.hz-iv {
+  position: absolute;
+  inset: 0;
+  z-index: 50;
+  display: flex;
+  flex-direction: column;
+  background: var(--hz-bg);
+  border-radius: 12px;
+  animation: hz-iv-in 180ms ease;
+}
+@keyframes hz-iv-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+.hz-iv-head {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--hz-border);
+}
+.hz-iv-head h3 {
+  margin: 0;
+  font-family: var(--hz-font-display);
+  font-size: 16px;
+  font-stretch: semi-expanded;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.hz-iv-back {
+  flex-shrink: 0;
+  border: 1px solid var(--hz-border);
+  background: var(--hz-surface);
+  color: var(--hz-fg);
+  font-size: 12.5px;
+  padding: 5px 10px;
+  border-radius: 8px;
+  cursor: pointer;
+}
+.hz-iv-back:hover {
+  background: var(--hz-surface-2);
+}
+.hz-iv-summary {
+  margin-left: auto;
+  flex-shrink: 0;
+  font-size: 12px;
+  color: var(--hz-mist);
+}
+.hz-iv-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+}
+.hz-iv-empty {
+  padding: 24px;
+  color: var(--hz-mist);
+  font-size: 13.5px;
+}
+.hz-iv-svg {
+  display: block;
+}
+.hz-iv-grid {
+  stroke: var(--hz-grid);
+}
+.hz-iv-section-sep {
+  stroke: var(--hz-grid-major);
+}
+.hz-iv-section-name {
+  font-family: var(--hz-font-display);
+  font-weight: 600;
+  font-size: 13px;
+  fill: var(--hz-fg);
+}
+.hz-iv-section-count {
+  font-size: 11px;
+  fill: var(--hz-mist);
+}
+.hz-iv-row-bg {
+  fill: transparent;
+}
+.hz-iv-row:hover .hz-iv-row-bg {
+  fill: var(--hz-surface-2);
+}
+.hz-iv-label {
+  font-size: 12px;
+  fill: var(--hz-fg);
+}
+.hz-iv-ident {
+  fill: var(--hz-mist);
+}
+.hz-iv-row--done .hz-iv-label {
+  opacity: 0.75;
+}
+.hz-iv-bar--done {
+  fill: var(--hz-green);
+  opacity: 0.85;
+}
+.hz-iv-bar--progress {
+  fill: var(--hz-ember);
+}
+.hz-iv-pulse {
+  fill: var(--hz-ember-light);
+  animation: hz-shimmer 1.4s ease-in-out infinite;
+}
+.hz-iv-queued {
+  fill: none;
+  stroke: var(--hz-mist);
+  stroke-width: 1.5;
+}
+.hz-iv-end {
+  font-size: 10.5px;
+  fill: var(--hz-green);
+}
+.hz-iv-link {
+  fill: none;
+  stroke: var(--hz-horizon);
+  stroke-width: 1.5;
+  opacity: 0.8;
+}
+.hz-iv-link.is-done {
+  stroke: var(--hz-mist);
+  opacity: 0.45;
+}
+.hz-iv-arrowhead {
+  fill: none;
+  stroke: var(--hz-horizon);
+  stroke-width: 1.5;
+}
+.hz-iv-now {
+  stroke: var(--hz-ember);
+  stroke-width: 1.5;
+  stroke-dasharray: 2 3;
+}
+.hz-iv-now-label {
+  font-size: 10.5px;
+  fill: var(--hz-ember);
+}
+
 /* ---------- Skeleton + motion ---------- */
 .hz-ghost {
   fill: var(--hz-surface-2);

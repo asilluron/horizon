@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
-import type { HorizonData, HorizonProject, Theme, ZoomLevel } from "../types";
+import type { HorizonData, HorizonInitiative, HorizonProject, Theme, ZoomLevel } from "../types";
 import { computeLayout } from "../lib/layout";
 import { fmtAgo, isStale } from "../lib/time";
 import { usePanZoom } from "../hooks/usePanZoom";
@@ -8,6 +8,7 @@ import { Rail } from "./Rail";
 import { Timeline } from "./Timeline";
 import { ReleaseHeader } from "./ReleaseHeader";
 import { DrillInPanel } from "./DrillInPanel";
+import { InitiativeView } from "./InitiativeView";
 import { UnscheduledTray } from "./UnscheduledTray";
 import { NowList } from "./NowList";
 
@@ -74,6 +75,7 @@ export function HorizonRoadmap(props: HorizonRoadmapProps) {
   const [theme, setTheme] = useState<Theme>(props.theme ?? "light");
   const resolvedTheme = useResolvedTheme(theme);
   const [selected, setSelected] = useState<HorizonProject | null>(null);
+  const [openInitiative, setOpenInitiative] = useState<HorizonInitiative | null>(null);
 
   // Measure the canvas area; below 768px switch to the vertical now-list.
   const rootRef = useRef<HTMLDivElement>(null);
@@ -156,7 +158,10 @@ export function HorizonRoadmap(props: HorizonRoadmapProps) {
       data-horizon-theme={resolvedTheme}
       style={{ height: props.height ?? 560 }}
       onKeyDown={(e) => {
-        if (e.key === "Escape") setSelected(null);
+        if (e.key === "Escape") {
+          setSelected(null);
+          setOpenInitiative(null);
+        }
       }}
     >
       <header className="hz-header">
@@ -226,7 +231,7 @@ export function HorizonRoadmap(props: HorizonRoadmapProps) {
         </div>
       ) : (
         <div className="hz-body">
-          <Rail layout={layout} />
+          <Rail layout={layout} onOpenInitiative={setOpenInitiative} />
           <div className="hz-canvas" ref={canvasRef}>
             {dims.w > 0 && (
               <Timeline
@@ -259,6 +264,15 @@ export function HorizonRoadmap(props: HorizonRoadmapProps) {
           detailMode={detailMode}
           showLinearLinks={showLinearLinks}
           onClose={() => setSelected(null)}
+        />
+      )}
+      {openInitiative && (
+        <InitiativeView
+          data={data}
+          initiative={openInitiative}
+          now={now}
+          showLinearLinks={showLinearLinks}
+          onClose={() => setOpenInitiative(null)}
         />
       )}
     </div>

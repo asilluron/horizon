@@ -38,6 +38,42 @@ describe("mapLinearProject", () => {
       { id: "m2", name: "Beta", targetDate: "2026-07-01", completed: false },
     ]);
   });
+
+  it("maps issues with state, timestamps, and inverted blocks relations", () => {
+    const p = mapLinearProject(
+      raw({
+        id: "a",
+        statusType: "started",
+        issues: [
+          {
+            id: "x1",
+            identifier: "ARR-1",
+            title: "Schema",
+            stateType: "completed",
+            startedAt: "2026-06-10T15:25:00.000Z",
+            completedAt: "2026-06-10T18:24:00.000Z",
+            relations: [{ type: "blocks", relatedIssueId: "x2" }],
+          },
+          {
+            id: "x2",
+            identifier: "ARR-2",
+            title: "API",
+            stateType: "started",
+            startedAt: "2026-06-10T18:30:00.000Z",
+            relations: [{ type: "related", relatedIssueId: "x1" }],
+          },
+          { id: "x3", identifier: "ARR-3", title: "Queued", stateType: "backlog" },
+          { id: "x4", identifier: "ARR-4", title: "Dropped", stateType: "canceled" },
+        ],
+      })
+    )!;
+    expect(p.issues?.map((i) => i.id)).toEqual(["x1", "x2", "x3"]); // canceled excluded
+    expect(p.issues?.[0].state).toBe("done");
+    expect(p.issues?.[1].state).toBe("in_progress");
+    expect(p.issues?.[1].blockedByIds).toEqual(["x1"]); // "blocks" inverted, "related" ignored
+    expect(p.issues?.[2].state).toBe("todo");
+    expect(p.issues?.[2].startedAt).toBeUndefined();
+  });
 });
 
 describe("mapLinearData release derivation", () => {

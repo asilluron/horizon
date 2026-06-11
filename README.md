@@ -16,6 +16,7 @@ All editing happens in Linear. Horizon never writes back.
 - **Release mode** — header band with scope-weighted progress, "9 of 14 features complete", a pace indicator, and a flag line on the timeline
 - **Open-ended mode** — no release configured? Rolling stats instead ("3 features shipped this quarter · 5 in progress"); a first-class mode, not a broken state
 - **Drill-in side panel** — status, health, lead, dates, progress ring, milestones, and an optional "What's inside" issue list
+- **Initiative drill-in** — click an initiative name to open a full issue waterfall: start→completion bars per issue, grouped by project, with dependency arrows between blocked issues and a Now line
 - **Not-yet-scheduled tray** — undated projects stay visible, but honest about being undated
 - **Detail mode** — milestone diamonds and issue lists for internal team reviews, off by default
 - **Light & dark themes**, tablet-friendly, keyboard-navigable, `prefers-reduced-motion` aware
@@ -67,6 +68,8 @@ const data = mapLinearData(rawInitiatives, rawProjects, {
 ```
 
 A release can be derived three ways, in order of preference: an Initiative *is* the release, a project label (e.g. `release:2.0`) selects the set, or a manual list of project ids. Omit it entirely for open-ended mode.
+
+To power the initiative drill-in view, include each project's issues in your sync query — `issues { id identifier title state { type } startedAt completedAt relations { nodes { type relatedIssue { id } } } }` — and pass them on `RawLinearProject.issues`. The adapter maps Linear state types to plain language and inverts `blocks` relations into the arrows you see on screen. Omit `issues` and the roadmap behaves exactly as before.
 
 Recommended sync cadence: poll every ~10 minutes as a consistency backstop, with Linear webhooks (`Project`, `Initiative`, `ProjectMilestone`) triggering targeted refreshes in between. Viewer traffic should never touch Linear's API directly.
 

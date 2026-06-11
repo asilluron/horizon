@@ -1,9 +1,11 @@
 import type {
   HorizonData,
   HorizonInitiative,
+  HorizonIssue,
   HorizonMilestone,
   HorizonProject,
   HorizonRelease,
+  IssueState,
 } from "../types";
 import { mapLinearHealth, mapLinearStatusType } from "../lib/status";
 
@@ -36,7 +38,26 @@ export interface RawLinearProject {
   }[];
   issueCounts?: { total: number; completed: number; inProgress: number };
   issueGroups?: { state: string; titles: string[] }[];
+  issues?: RawLinearIssue[];
   estimateTotal?: number;
+}
+
+export interface RawLinearIssue {
+  id: string;
+  identifier: string;
+  title: string;
+  /** Linear workflow state type: triage|backlog|unstarted|started|completed|canceled */
+  stateType?: string;
+  startedAt?: string | null;
+  completedAt?: string | null;
+  estimate?: number | null;
+  assignee?: { name: string; avatarUrl?: string } | null;
+  url?: string;
+  /**
+   * Linear issue relations as returned by `issue.relations` — `type: "blocks"`
+   * means this issue blocks `relatedIssueId`. Other types are ignored.
+   */
+  relations?: { type: string; relatedIssueId: string }[];
 }
 
 export interface RawLinearInitiative {
@@ -63,6 +84,53 @@ export interface MapLinearOptions {
     projectIds?: string[];
   };
   lastSyncedAt?: string;
+}
+
+/** Linear workflow state type → plain-language issue state (canceled → null). */
+function mapIssueStateType(type?: string): IssueState | null {
+  switch (type) {
+    case "completed":
+      return "done";
+    case "started":
+      return "in_progress";
+    case "canceled":
+    case "cancelled":
+      return null;
+    default:
+      return "todo";
+  }
+}
+
+function mapIssues(raw: RawLinearProject): HorizonIssue[] | undefined {
+  if (!raw.issues?.length) return undefined;
+  // Invert "blocks" relations into blockedByIds on the target issue.
+  const blockedBy = new Map<string, string[]>();
+  for (const issue of raw.issues) {
+    for (const rel of issue.relations ?? []) {
+      if (rel.type !== "blocks") continue;
+      const list = blockedBy.get(rel.relatedIssueId) ?? [];
+      list.push(issue.id);
+      blockedBy.set(rel.relatedIssueId, list);
+    }
+  }
+  const issues: HorizonIssue[] = [];
+  for (const i of raw.issues) {
+    const state = mapIssueStateType(i.stateType);
+    if (state === null) continue; // canceled → excluded
+    issues.push({
+      id: i.id,
+      identifier: i.identifier,
+      title: i.title,
+      state,
+      startedAt: i.startedAt ?? undefined,
+      completedAt: i.completedAt ?? undefined,
+      estimate: i.estimate ?? undefined,
+      assignee: i.assignee ?? undefined,
+      blockedByIds: blockedBy.get(i.id),
+      url: i.url,
+    });
+  }
+  return issues;
 }
 
 function mapMilestones(raw: RawLinearProject): HorizonMilestone[] | undefined {
@@ -94,6 +162,7 @@ export function mapLinearProject(raw: RawLinearProject): HorizonProject | null {
     milestones: mapMilestones(raw),
     issueCounts: raw.issueCounts,
     issueGroups: raw.issueGroups,
+    issues: mapIssues(raw),
     estimateTotal: raw.estimateTotal,
     url: raw.url,
   };

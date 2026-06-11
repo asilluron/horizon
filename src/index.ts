@@ -6,18 +6,20 @@ export type { HorizonRoadmapProps } from "./components/HorizonRoadmap";
 export type {
   HorizonData,
   HorizonInitiative,
+  HorizonIssue,
   HorizonIssueCounts,
   HorizonIssueGroup,
   HorizonLead,
   HorizonMilestone,
   HorizonProject,
   HorizonRelease,
+  IssueState,
   ProjectHealth,
   ProjectStatus,
   Theme,
   ZoomLevel,
 } from "./types";
-export { HEALTH_LABELS, STATUS_LABELS } from "./types";
+export { HEALTH_LABELS, ISSUE_STATE_LABELS, STATUS_LABELS } from "./types";
 
 // Linear adapter (run server-side at sync time)
 export {
@@ -27,6 +29,7 @@ export {
 export type {
   MapLinearOptions,
   RawLinearInitiative,
+  RawLinearIssue,
   RawLinearProject,
 } from "./adapters/linear";
 
