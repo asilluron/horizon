@@ -1,0 +1,775 @@
+/* Horizon — "night flight" token system. Load Archivo / Inter / IBM Plex Mono
+   in the host app for the full effect; system fallbacks are used otherwise. */
+
+.hz-root {
+  --hz-ink: #101418;
+  --hz-paper: #f7f8f6;
+  --hz-horizon: #3d6b8e;
+  --hz-ember: #d98e4a;
+  --hz-ember-light: #e8b273;
+  --hz-green: #4d8a6a;
+  --hz-amber: #c9913d;
+  --hz-red: #b5544d;
+  --hz-mist: #8a94a0;
+
+  --hz-font-display: "Archivo", "Archivo SemiExpanded", system-ui, sans-serif;
+  --hz-font-ui: "Inter", system-ui, -apple-system, sans-serif;
+  --hz-font-mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, monospace;
+
+  --hz-bg: var(--hz-paper);
+  --hz-fg: var(--hz-ink);
+  --hz-surface: #ffffff;
+  --hz-surface-2: #eceee9;
+  --hz-border: rgba(16, 20, 24, 0.12);
+  --hz-grid: rgba(138, 148, 160, 0.12);
+  --hz-grid-major: rgba(138, 148, 160, 0.28);
+
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: var(--hz-bg);
+  color: var(--hz-fg);
+  font-family: var(--hz-font-ui);
+  font-size: 14px;
+  line-height: 1.45;
+  border: 1px solid var(--hz-border);
+  border-radius: 12px;
+}
+
+.hz-root[data-horizon-theme="dark"] {
+  --hz-bg: var(--hz-ink);
+  --hz-fg: #e8ebee;
+  --hz-surface: #1a2027;
+  --hz-surface-2: #232b34;
+  --hz-border: rgba(247, 248, 246, 0.12);
+  --hz-grid: rgba(138, 148, 160, 0.14);
+  --hz-grid-major: rgba(138, 148, 160, 0.32);
+}
+
+.hz-mono {
+  font-family: var(--hz-font-mono);
+  font-size: 0.92em;
+  font-variant-numeric: tabular-nums;
+}
+.hz-dim {
+  color: var(--hz-mist);
+}
+
+/* ---------- Header ---------- */
+.hz-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 14px 16px 10px;
+  border-bottom: 1px solid var(--hz-border);
+}
+.hz-header-right {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
+}
+.hz-updated {
+  font-size: 12px;
+  color: var(--hz-mist);
+}
+.hz-updated--stale {
+  color: var(--hz-amber);
+}
+
+.hz-zoom {
+  display: flex;
+  border: 1px solid var(--hz-border);
+  border-radius: 8px;
+  overflow: hidden;
+}
+.hz-zoom button {
+  font: 12px var(--hz-font-ui);
+  padding: 5px 10px;
+  background: transparent;
+  border: none;
+  color: var(--hz-fg);
+  cursor: pointer;
+}
+.hz-zoom button[aria-pressed="true"] {
+  background: var(--hz-horizon);
+  color: #fff;
+}
+
+.hz-settings {
+  position: relative;
+}
+.hz-settings > summary {
+  list-style: none;
+  cursor: pointer;
+  padding: 4px 8px;
+  border: 1px solid var(--hz-border);
+  border-radius: 8px;
+  user-select: none;
+}
+.hz-settings > summary::-webkit-details-marker {
+  display: none;
+}
+.hz-settings-pop {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 6px);
+  z-index: 30;
+  width: 260px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px;
+  background: var(--hz-surface);
+  border: 1px solid var(--hz-border);
+  border-radius: 10px;
+  box-shadow: 0 8px 28px rgba(16, 20, 24, 0.18);
+}
+.hz-settings-pop label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+}
+
+/* ---------- Release header band ---------- */
+.hz-release {
+  min-width: 0;
+  flex: 1;
+}
+.hz-release--open {
+  font-family: var(--hz-font-display);
+  font-size: 15px;
+  padding-top: 4px;
+}
+.hz-release-title {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.hz-release-name {
+  font-family: var(--hz-font-display);
+  font-size: 20px;
+  font-weight: 600;
+  font-stretch: semi-expanded;
+}
+.hz-release-date {
+  color: var(--hz-mist);
+  font-size: 13px;
+}
+.hz-release-bar {
+  margin-top: 8px;
+  height: 8px;
+  max-width: 420px;
+  border-radius: 4px;
+  background: var(--hz-surface-2);
+  overflow: hidden;
+}
+.hz-release-bar-fill {
+  height: 100%;
+  border-radius: 4px;
+  background: linear-gradient(90deg, var(--hz-ember), var(--hz-ember-light));
+}
+.hz-release-count {
+  margin-top: 4px;
+  font-size: 12px;
+  color: var(--hz-mist);
+}
+
+/* ---------- Chips (text + shape, never color alone) ---------- */
+.hz-chip {
+  display: inline-block;
+  font-size: 11px;
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--hz-border);
+  background: var(--hz-surface-2);
+  white-space: nowrap;
+}
+.hz-chip--ok,
+.hz-chip--health-on_track,
+.hz-chip--status-done {
+  color: var(--hz-green);
+  border-color: currentColor;
+  background: transparent;
+}
+.hz-chip--risk,
+.hz-chip--health-at_risk {
+  color: var(--hz-amber);
+  border-color: currentColor;
+  background: transparent;
+}
+.hz-chip--off,
+.hz-chip--health-off_track {
+  color: var(--hz-red);
+  border-color: currentColor;
+  background: transparent;
+}
+.hz-chip--status-in_progress {
+  color: var(--hz-ember);
+  border-color: currentColor;
+  background: transparent;
+}
+
+/* ---------- Body: rail + canvas ---------- */
+.hz-body {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+}
+.hz-rail {
+  width: 220px;
+  flex-shrink: 0;
+  border-right: 1px solid var(--hz-border);
+  box-sizing: border-box;
+}
+.hz-rail-lane {
+  box-sizing: border-box;
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--hz-grid);
+}
+.hz-rail-name {
+  font-family: var(--hz-font-display);
+  font-weight: 600;
+  font-size: 14px;
+  font-stretch: semi-expanded;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.hz-rail-meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 6px;
+  font-size: 11px;
+  color: var(--hz-mist);
+}
+.hz-rail-meter {
+  flex: 1;
+  max-width: 110px;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--hz-surface-2);
+  overflow: hidden;
+}
+.hz-rail-meter-fill {
+  height: 100%;
+  background: linear-gradient(90deg, var(--hz-ember), var(--hz-ember-light));
+}
+
+.hz-canvas {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+}
+.hz-canvas-inner {
+  position: relative;
+  height: 100%;
+  cursor: grab;
+  touch-action: pan-y;
+  outline: none;
+}
+.hz-canvas-inner:active {
+  cursor: grabbing;
+}
+.hz-canvas-inner:focus-visible {
+  box-shadow: inset 0 0 0 2px var(--hz-horizon);
+}
+.hz-svg {
+  display: block;
+}
+
+/* ---------- Gridlines, ticks, axis ---------- */
+.hz-grid-minor {
+  stroke: var(--hz-grid);
+  stroke-width: 1;
+}
+.hz-grid-major {
+  stroke: var(--hz-grid-major);
+  stroke-width: 1;
+}
+.hz-lane-sep {
+  stroke: var(--hz-grid);
+  stroke-width: 1;
+}
+.hz-tick {
+  font-family: var(--hz-font-mono);
+  fill: var(--hz-mist);
+}
+.hz-tick--major {
+  font-size: 11px;
+  font-weight: 600;
+}
+.hz-tick--minor {
+  font-size: 10px;
+  opacity: 0.8;
+}
+
+/* ---------- Bars: solid past · filling present · sketched future ---------- */
+.hz-bar {
+  cursor: pointer;
+  outline: none;
+}
+.hz-bar-base {
+  fill: var(--hz-surface);
+  stroke: var(--hz-mist);
+  stroke-opacity: 0.55;
+  stroke-width: 1;
+}
+.hz-bar--done .hz-bar-base {
+  stroke: var(--hz-ember);
+  stroke-opacity: 0.9;
+}
+.hz-bar--paused .hz-bar-base {
+  stroke-dasharray: 4 3;
+}
+.hz-bar--exploring {
+  opacity: 0.8;
+}
+.hz-bar:focus-visible .hz-bar-base,
+.hz-bar.hz-selected .hz-bar-base {
+  stroke: var(--hz-horizon);
+  stroke-width: 2;
+  stroke-opacity: 1;
+}
+.hz-past {
+  filter: saturate(0.88);
+  opacity: 0.95;
+}
+.hz-under-beam {
+  filter: brightness(1.06);
+}
+.hz-bar-label {
+  font-family: var(--hz-font-ui);
+  font-size: 12.5px;
+  font-weight: 600;
+  fill: var(--hz-fg);
+  pointer-events: none;
+}
+.hz-bar--done .hz-bar-label,
+.hz-bar--in_progress .hz-bar-label {
+  fill: #2a1d10;
+}
+.hz-root[data-horizon-theme="dark"] .hz-bar--in_progress .hz-bar-label {
+  fill: var(--hz-fg);
+}
+.hz-bar-label--outside {
+  fill: var(--hz-fg) !important;
+  opacity: 0.85;
+}
+.hz-bar-pct {
+  font-family: var(--hz-font-mono);
+  font-size: 11px;
+  font-weight: 600;
+  fill: #2a1d10;
+  pointer-events: none;
+}
+.hz-bar-check circle {
+  fill: var(--hz-green);
+}
+.hz-bar-check path {
+  stroke: #fff;
+}
+.hz-milestone rect {
+  fill: var(--hz-surface);
+  stroke: var(--hz-mist);
+  stroke-width: 1.2;
+}
+.hz-milestone--done rect {
+  fill: var(--hz-green);
+  stroke: var(--hz-green);
+}
+.hz-milestone--overdue rect {
+  fill: var(--hz-red);
+  stroke: var(--hz-red);
+}
+
+/* ---------- Now beam ---------- */
+.hz-now-core {
+  stroke: var(--hz-horizon);
+  stroke-width: 1.5;
+}
+.hz-now-cap rect {
+  fill: var(--hz-horizon);
+}
+.hz-now-cap text {
+  font-family: var(--hz-font-mono);
+  font-size: 10.5px;
+  font-weight: 600;
+  fill: #fff;
+}
+
+/* ---------- Flag line ---------- */
+.hz-flag line {
+  stroke: var(--hz-horizon);
+  stroke-width: 1.5;
+  stroke-dasharray: 5 4;
+}
+.hz-flag text {
+  font-family: var(--hz-font-display);
+  font-size: 12px;
+  font-weight: 600;
+  fill: var(--hz-horizon);
+}
+
+/* ---------- Overlays ---------- */
+.hz-breadcrumb {
+  position: absolute;
+  top: 8px;
+  left: 10px;
+  font-size: 11px;
+  color: var(--hz-mist);
+  background: var(--hz-bg);
+  padding: 1px 6px;
+  border-radius: 6px;
+  pointer-events: none;
+}
+.hz-back-to-now {
+  position: absolute;
+  bottom: 18px;
+  left: 50%;
+  transform: translateX(-50%);
+  font: 600 13px var(--hz-font-display);
+  font-stretch: semi-expanded;
+  color: #fff;
+  background: var(--hz-horizon);
+  border: none;
+  border-radius: 999px;
+  padding: 8px 18px;
+  cursor: pointer;
+  box-shadow: 0 4px 16px rgba(16, 20, 24, 0.25);
+  animation: hz-fade-in 200ms ease;
+}
+.hz-back-to-now:focus-visible {
+  outline: 2px solid var(--hz-fg);
+  outline-offset: 2px;
+}
+
+/* ---------- Not-yet-scheduled tray ---------- */
+.hz-tray {
+  position: absolute;
+  top: 44px;
+  right: 12px;
+  z-index: 20;
+  max-width: 260px;
+  background: var(--hz-surface);
+  border: 1px solid var(--hz-border);
+  border-radius: 10px;
+  box-shadow: 0 4px 18px rgba(16, 20, 24, 0.12);
+  font-size: 13px;
+}
+.hz-tray > summary {
+  cursor: pointer;
+  padding: 8px 12px;
+  font-weight: 600;
+  font-family: var(--hz-font-display);
+  user-select: none;
+}
+.hz-tray-hint {
+  margin: 0;
+  padding: 0 12px 8px;
+  color: var(--hz-mist);
+  font-size: 12px;
+}
+.hz-tray ul {
+  list-style: none;
+  margin: 0;
+  padding: 0 6px 6px;
+  max-height: 240px;
+  overflow-y: auto;
+}
+.hz-tray li button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  padding: 6px 8px;
+  font: inherit;
+  text-align: left;
+  color: inherit;
+  background: none;
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+}
+.hz-tray li button:hover,
+.hz-tray li button:focus-visible {
+  background: var(--hz-surface-2);
+}
+
+/* ---------- Drill-in side panel ---------- */
+.hz-panel {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 40;
+  width: min(340px, 90%);
+  overflow-y: auto;
+  padding: 16px;
+  box-sizing: border-box;
+  background: var(--hz-surface);
+  border-left: 1px solid var(--hz-border);
+  box-shadow: -8px 0 28px rgba(16, 20, 24, 0.15);
+  animation: hz-slide-in 200ms ease;
+}
+.hz-panel-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+.hz-panel-head h3 {
+  margin: 0;
+  font-family: var(--hz-font-display);
+  font-size: 16px;
+  font-stretch: semi-expanded;
+}
+.hz-panel-close {
+  font-size: 18px;
+  line-height: 1;
+  background: none;
+  border: none;
+  color: var(--hz-mist);
+  cursor: pointer;
+  padding: 2px 6px;
+  border-radius: 6px;
+}
+.hz-panel-close:hover {
+  background: var(--hz-surface-2);
+}
+.hz-panel-chips {
+  display: flex;
+  gap: 6px;
+  margin: 10px 0;
+}
+.hz-panel-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin: 12px 0;
+}
+.hz-panel-dates {
+  font-size: 13px;
+}
+.hz-panel-lead,
+.hz-panel-summary {
+  font-size: 12.5px;
+  color: var(--hz-mist);
+  margin-top: 2px;
+}
+.hz-panel-desc {
+  font-size: 13px;
+  color: var(--hz-fg);
+  opacity: 0.85;
+}
+.hz-panel h4,
+.hz-panel h5 {
+  margin: 14px 0 6px;
+  font-family: var(--hz-font-display);
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--hz-mist);
+}
+.hz-panel-milestones {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  font-size: 13px;
+}
+.hz-panel-milestones li {
+  padding: 3px 0;
+}
+.hz-panel-milestones li.is-done span:first-child {
+  color: var(--hz-green);
+}
+.hz-panel-inside summary {
+  cursor: pointer;
+  font-weight: 600;
+  font-size: 13px;
+  margin-top: 10px;
+}
+.hz-panel-inside ul {
+  margin: 4px 0;
+  padding-left: 18px;
+  font-size: 12.5px;
+}
+.hz-panel-link {
+  display: inline-block;
+  margin-top: 14px;
+  font-size: 13px;
+  color: var(--hz-horizon);
+}
+.hz-ring-track {
+  fill: none;
+  stroke: var(--hz-surface-2);
+  stroke-width: 5;
+}
+.hz-ring-value {
+  fill: none;
+  stroke: var(--hz-ember);
+  stroke-width: 5;
+  stroke-linecap: round;
+}
+.hz-ring text {
+  font-size: 11px;
+  font-weight: 600;
+  fill: var(--hz-fg);
+}
+
+/* ---------- Mobile now-centered list (<768px) ---------- */
+.hz-body--mobile {
+  overflow-y: auto;
+}
+.hz-nowlist {
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
+  box-sizing: border-box;
+}
+.hz-nowlist-head {
+  margin: 10px 0 6px;
+  font-family: var(--hz-font-display);
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--hz-mist);
+}
+.hz-nowlist-now {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 10px 0;
+  font: 600 11px var(--hz-font-mono);
+  color: var(--hz-horizon);
+}
+.hz-nowlist-now::before,
+.hz-nowlist-now::after {
+  content: "";
+  flex: 1;
+  height: 1.5px;
+  background: var(--hz-horizon);
+  opacity: 0.5;
+}
+.hz-card {
+  display: block;
+  width: 100%;
+  margin-bottom: 8px;
+  padding: 10px 12px;
+  font: inherit;
+  text-align: left;
+  color: inherit;
+  background: var(--hz-surface);
+  border: 1px solid var(--hz-border);
+  border-radius: 10px;
+  cursor: pointer;
+  box-sizing: border-box;
+}
+.hz-card--up_next,
+.hz-card--exploring {
+  background: repeating-linear-gradient(
+    45deg,
+    var(--hz-surface),
+    var(--hz-surface) 5px,
+    var(--hz-surface-2) 5px,
+    var(--hz-surface-2) 6px
+  );
+}
+.hz-card-top {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font-weight: 600;
+}
+.hz-card-bar {
+  height: 6px;
+  margin: 8px 0;
+  border-radius: 3px;
+  background: var(--hz-surface-2);
+  overflow: hidden;
+}
+.hz-card-bar-fill {
+  height: 100%;
+  background: linear-gradient(90deg, var(--hz-ember), var(--hz-ember-light));
+}
+.hz-card-meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  font-size: 12px;
+}
+
+/* ---------- Skeleton + motion ---------- */
+.hz-ghost {
+  fill: var(--hz-surface-2);
+  animation: hz-shimmer 1.4s ease-in-out infinite;
+}
+@keyframes hz-shimmer {
+  0%,
+  100% {
+    opacity: 0.45;
+  }
+  50% {
+    opacity: 0.9;
+  }
+}
+@keyframes hz-fade-in {
+  from {
+    opacity: 0;
+    transform: translateX(-50%) translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+  }
+}
+@keyframes hz-slide-in {
+  from {
+    transform: translateX(24px);
+    opacity: 0;
+  }
+  to {
+    transform: translateX(0);
+    opacity: 1;
+  }
+}
+/* Load choreography: bars draw in left-to-right, then fills sweep. */
+@keyframes hz-draw-in {
+  from {
+    opacity: 0;
+  }
+}
+.hz-bar[style*="animation-delay"] {
+  animation: hz-draw-in 400ms ease-out backwards;
+}
+.hz-bar[style*="animation-delay"] .hz-bar-fill {
+  transform-box: fill-box;
+  transform-origin: left center;
+  animation: hz-fill-sweep 500ms ease-out 400ms backwards;
+}
+@keyframes hz-fill-sweep {
+  from {
+    transform: scaleX(0.001);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hz-root *,
+  .hz-root *::before,
+  .hz-root *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
