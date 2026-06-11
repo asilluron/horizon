@@ -25,6 +25,10 @@ const initiatives = [
   { id: "i3", name: "Mobile", sortOrder: 3 },
 ];
 
+/** Demo Linear URLs so drill-in rows are clickable when showLinearLinks is on. */
+const withUrls = (issues: HorizonIssue[]): HorizonIssue[] =>
+  issues.map((i) => ({ ...i, url: `https://linear.app/example/issue/${i.identifier}` }));
+
 /** Issue-level detail for the initiative drill-in view (chains modeled on a
  *  real Linear epic: schema → API → UI → tests, with blocking relations). */
 const reportingIssues: HorizonIssue[] = [
@@ -100,13 +104,13 @@ const projects: HorizonProject[] = [
         { state: "In progress", titles: ["CSV export", "Scheduled email reports"] },
         { state: "Up next", titles: ["PDF export", "Embedded report links"] },
       ],
-      issues: reportingIssues,
+      issues: withUrls(reportingIssues),
       url: "https://linear.app/example/project/reporting" }),
   p({ id: "p6", name: "Realtime sync core", status: "in_progress", progress: 0.41, initiativeId: "i2",
       startDate: d(-70), targetDate: d(60), color: "#26b5ce", health: "at_risk",
       lead: { name: "Tomás Rivera" },
       issueCounts: { total: 35, completed: 13, inProgress: 6 }, estimateTotal: 90,
-      issues: syncIssues,
+      issues: withUrls(syncIssues),
       milestones: [
         { id: "m4", name: "Protocol spec", targetDate: d(-30), completed: true },
         { id: "m5", name: "Conflict resolution", targetDate: d(-3), completed: false },
@@ -122,7 +126,7 @@ const projects: HorizonProject[] = [
   // Future — sketched
   p({ id: "p9", name: "Workspace analytics", status: "up_next", progress: 0, initiativeId: "i1",
       startDate: d(40), targetDate: d(130), color: "#5e6ad2",
-      issues: analyticsIssues,
+      issues: withUrls(analyticsIssues),
       issueCounts: { total: 16, completed: 0, inProgress: 0 }, estimateTotal: 44 }),
   p({ id: "p10", name: "Audit log & compliance", status: "up_next", progress: 0, initiativeId: "i2",
       startDate: d(65), targetDate: d(150), color: "#26b5ce",

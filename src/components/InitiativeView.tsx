@@ -201,23 +201,20 @@ export function InitiativeView(props: InitiativeViewProps) {
               ))}
               {[...placements.values()].map(({ row, x1, x2, yc }) => {
                 const { issue } = row;
-                const label = (
-                  <text className="hz-iv-label" x={24} y={yc + 4}>
-                    <tspan className="hz-mono hz-iv-ident">{issue.identifier}</tspan>
-                    <tspan dx={8}>{truncate(issue.title, titleChars)}</tspan>
-                  </text>
-                );
-                return (
-                  <g key={issue.id} className={`hz-iv-row hz-iv-row--${issue.state}`}>
+                const linked = showLinearLinks && Boolean(issue.url);
+                const content = (
+                  <>
                     <title>{rowTooltip(row)}</title>
                     <rect className="hz-iv-row-bg" x={0} y={yc - ROW_H / 2} width={width} height={ROW_H} />
-                    {showLinearLinks && issue.url ? (
-                      <a href={issue.url} target="_blank" rel="noreferrer">
-                        {label}
-                      </a>
-                    ) : (
-                      label
-                    )}
+                    <text className="hz-iv-label" x={24} y={yc + 4}>
+                      <tspan className="hz-mono hz-iv-ident">{issue.identifier}</tspan>
+                      <tspan dx={8}>{truncate(issue.title, titleChars)}</tspan>
+                      {linked && (
+                        <tspan className="hz-iv-open" dx={6} aria-hidden="true">
+                          ↗
+                        </tspan>
+                      )}
+                    </text>
                     {row.start === null ? (
                       <path
                         className="hz-iv-queued"
@@ -249,6 +246,25 @@ export function InitiativeView(props: InitiativeViewProps) {
                         />
                         <circle className="hz-iv-pulse" cx={nowX} cy={yc} r={3.5} />
                       </>
+                    )}
+                  </>
+                );
+                return (
+                  <g
+                    key={issue.id}
+                    className={`hz-iv-row hz-iv-row--${issue.state} ${linked ? "hz-iv-row--link" : ""}`}
+                  >
+                    {linked ? (
+                      <a
+                        href={issue.url}
+                        target="_blank"
+                        rel="noreferrer"
+                        aria-label={`Open ${issue.identifier} in Linear`}
+                      >
+                        {content}
+                      </a>
+                    ) : (
+                      content
                     )}
                   </g>
                 );

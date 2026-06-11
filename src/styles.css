@@ -827,6 +827,27 @@
 .hz-iv-row--done .hz-iv-label {
   opacity: 0.75;
 }
+.hz-iv-row--link a {
+  cursor: pointer;
+  outline: none;
+}
+.hz-iv-open {
+  fill: var(--hz-horizon);
+  font-size: 11px;
+  opacity: 0;
+}
+.hz-iv-row--link:hover .hz-iv-open,
+.hz-iv-row--link a:focus-visible .hz-iv-open {
+  opacity: 1;
+}
+.hz-iv-row--link:hover .hz-iv-ident {
+  fill: var(--hz-horizon);
+}
+.hz-iv-row--link a:focus-visible .hz-iv-row-bg {
+  fill: var(--hz-surface-2);
+  stroke: var(--hz-horizon);
+  stroke-width: 1.5;
+}
 .hz-iv-bar--done {
   fill: var(--hz-green);
   opacity: 0.85;
