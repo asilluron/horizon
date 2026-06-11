@@ -1,6 +1,6 @@
 {
   "name": "@asilluron/horizon",
-  "version": "0.2.1",
+  "version": "0.3.0",
   "description": "Embeddable React visual roadmap for Linear data — a flight plan, not a Gantt chart.",
   "keywords": [
     "linear",

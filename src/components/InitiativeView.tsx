@@ -35,13 +35,18 @@ function fmtClock(t: number): string {
   return `${h}:${m}${d.getHours() < 12 ? "am" : "pm"}`;
 }
 
+/** True when an in-flight issue sits in a QA workflow state (purple bar). */
+function isQA(r: IssueRow): boolean {
+  return r.issue.state === "in_progress" && /\bqa\b/i.test(r.issue.stateName ?? "");
+}
+
 function rowTooltip(r: IssueRow): string {
   const { issue } = r;
   if (r.start === null) return `${issue.identifier} — not started`;
   const started = `Started ${fmtDateTime(r.start)}`;
   return r.end !== null
     ? `${issue.identifier} — ${started} · Completed ${fmtDateTime(r.end)}`
-    : `${issue.identifier} — ${started} · In progress`;
+    : `${issue.identifier} — ${started} · ${isQA(r) ? "In QA" : "In progress"}`;
 }
 
 function truncate(s: string, max: number): string {
@@ -237,14 +242,19 @@ export function InitiativeView(props: InitiativeViewProps) {
                     ) : (
                       <>
                         <rect
-                          className="hz-iv-bar hz-iv-bar--progress"
+                          className={`hz-iv-bar ${isQA(row) ? "hz-iv-bar--qa" : "hz-iv-bar--progress"}`}
                           x={x1}
                           y={yc - BAR_H / 2}
                           width={Math.max(nowX - x1, 4)}
                           height={BAR_H}
                           rx={4}
                         />
-                        <circle className="hz-iv-pulse" cx={nowX} cy={yc} r={3.5} />
+                        <circle
+                          className={`hz-iv-pulse ${isQA(row) ? "hz-iv-pulse--qa" : ""}`}
+                          cx={nowX}
+                          cy={yc}
+                          r={3.5}
+                        />
                       </>
                     )}
                   </>

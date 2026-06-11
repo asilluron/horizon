@@ -59,6 +59,7 @@ describe("mapLinearProject", () => {
             identifier: "ARR-2",
             title: "API",
             stateType: "started",
+            stateName: "QA",
             startedAt: "2026-06-10T18:30:00.000Z",
             relations: [{ type: "related", relatedIssueId: "x1" }],
           },
@@ -70,6 +71,7 @@ describe("mapLinearProject", () => {
     expect(p.issues?.map((i) => i.id)).toEqual(["x1", "x2", "x3"]); // canceled excluded
     expect(p.issues?.[0].state).toBe("done");
     expect(p.issues?.[1].state).toBe("in_progress");
+    expect(p.issues?.[1].stateName).toBe("QA");
     expect(p.issues?.[1].blockedByIds).toEqual(["x1"]); // "blocks" inverted, "related" ignored
     expect(p.issues?.[2].state).toBe("todo");
     expect(p.issues?.[2].startedAt).toBeUndefined();

@@ -48,6 +48,8 @@ export interface RawLinearIssue {
   title: string;
   /** Linear workflow state type: triage|backlog|unstarted|started|completed|canceled */
   stateType?: string;
+  /** Linear workflow state name, e.g. "QA" (drives the QA bar treatment). */
+  stateName?: string | null;
   startedAt?: string | null;
   completedAt?: string | null;
   estimate?: number | null;
@@ -122,6 +124,7 @@ function mapIssues(raw: RawLinearProject): HorizonIssue[] | undefined {
       identifier: i.identifier,
       title: i.title,
       state,
+      stateName: i.stateName ?? undefined,
       startedAt: i.startedAt ?? undefined,
       completedAt: i.completedAt ?? undefined,
       estimate: i.estimate ?? undefined,

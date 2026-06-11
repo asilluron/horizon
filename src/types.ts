@@ -59,6 +59,8 @@ export interface HorizonIssue {
   identifier: string;
   title: string;
   state: IssueState;
+  /** Raw workflow state name (e.g. "QA"); drives the QA bar treatment. */
+  stateName?: string;
   /** When work began; missing → not yet started. */
   startedAt?: string;
   /** When work finished; missing → still open. */

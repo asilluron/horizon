@@ -48,7 +48,7 @@ import "@asilluron/horizon/styles.css";
   defaultZoom="quarter"    // "month" | "quarter" | "year"
   defaultDetailMode        // milestone diamonds + issue lists
   showLinearLinks          // "View in Linear" for authenticated internal users
-  syncUrl                  // encode scroll position + zoom in the page URL
+  syncUrl                  // encode scroll, zoom + open drill-ins in the URL; Back closes drill-ins
   loading={isLoading}      // skeleton timeline with the Now beam in place
 />
 ```
@@ -69,7 +69,7 @@ const data = mapLinearData(rawInitiatives, rawProjects, {
 
 A release can be derived three ways, in order of preference: an Initiative *is* the release, a project label (e.g. `release:2.0`) selects the set, or a manual list of project ids. Omit it entirely for open-ended mode.
 
-To power the initiative drill-in view, include each project's issues in your sync query — `issues { id identifier title state { type } startedAt completedAt relations { nodes { type relatedIssue { id } } } }` — and pass them on `RawLinearProject.issues`. The adapter maps Linear state types to plain language and inverts `blocks` relations into the arrows you see on screen. Omit `issues` and the roadmap behaves exactly as before.
+To power the initiative drill-in view, include each project's issues in your sync query — `issues { id identifier title state { type name } startedAt completedAt relations { nodes { type relatedIssue { id } } } }` — and pass them on `RawLinearProject.issues`. The adapter maps Linear state types to plain language and inverts `blocks` relations into the arrows you see on screen. In-progress issues whose state name contains "QA" get a purple bar. Omit `issues` and the roadmap behaves exactly as before.
 
 Recommended sync cadence: poll every ~10 minutes as a consistency backstop, with Linear webhooks (`Project`, `Initiative`, `ProjectMilestone`) triggering targeted refreshes in between. Viewer traffic should never touch Linear's API directly.
 

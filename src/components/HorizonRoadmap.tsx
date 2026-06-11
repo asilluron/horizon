@@ -26,7 +26,11 @@ export interface HorizonRoadmapProps {
   initiativeIds?: string[];
   /** Show "View in Linear" links (authenticated internal users only). */
   showLinearLinks?: boolean;
-  /** Encode center timestamp + zoom in the page URL (?hzt=…&hzz=…). */
+  /**
+   * Encode view state in the page URL: center timestamp + zoom (?hzt=…&hzz=…)
+   * and open drill-ins (?hzp=…&hzi=…). Drill-ins push history entries, so the
+   * browser Back button closes them instead of leaving the page.
+   */
   syncUrl?: boolean;
   /** Override "today" — useful for demos and tests. */
   now?: Date | number;
@@ -50,7 +54,7 @@ function useResolvedTheme(theme: Theme): "light" | "dark" {
   return theme === "auto" ? (dark ? "dark" : "light") : theme;
 }
 
-function readUrlState(): { t?: number; z?: ZoomLevel } {
+function readUrlState(): { t?: number; z?: ZoomLevel; p?: string; i?: string } {
   if (typeof window === "undefined") return {};
   const sp = new URLSearchParams(window.location.search);
   const t = Number(sp.get("hzt"));
@@ -58,6 +62,8 @@ function readUrlState(): { t?: number; z?: ZoomLevel } {
   return {
     t: Number.isFinite(t) && t > 0 ? t : undefined,
     z: z === "month" || z === "quarter" || z === "year" ? z : undefined,
+    p: sp.get("hzp") ?? undefined,
+    i: sp.get("hzi") ?? undefined,
   };
 }
 
@@ -76,6 +82,65 @@ export function HorizonRoadmap(props: HorizonRoadmapProps) {
   const resolvedTheme = useResolvedTheme(theme);
   const [selected, setSelected] = useState<HorizonProject | null>(null);
   const [openInitiative, setOpenInitiative] = useState<HorizonInitiative | null>(null);
+
+  // Drill-in navigation. With syncUrl, opening a drill-in pushes a history
+  // entry (?hzp=… / ?hzi=…) so the browser Back button pops the drill-in
+  // instead of leaving the page; closing in the UI pops that entry back off.
+  const writeDrillParam = useCallback(
+    (key: "hzp" | "hzi", value: string | null, push: boolean) => {
+      if (!syncUrl || typeof window === "undefined") return;
+      const url = new URL(window.location.href);
+      if (value) url.searchParams.set(key, value);
+      else url.searchParams.delete(key);
+      if (push) window.history.pushState({ hzDrill: true }, "", url);
+      else window.history.replaceState(window.history.state, "", url);
+    },
+    [syncUrl]
+  );
+  const closeDrillIn = useCallback(
+    (key: "hzp" | "hzi") => {
+      if (key === "hzp") setSelected(null);
+      else setOpenInitiative(null);
+      if (!syncUrl || typeof window === "undefined") return;
+      // Pop the entry we pushed; on a deep link there is none — rewrite in place.
+      if (window.history.state?.hzDrill) window.history.back();
+      else writeDrillParam(key, null, false);
+    },
+    [syncUrl, writeDrillParam]
+  );
+  const openProject = useCallback(
+    (p: HorizonProject | null) => {
+      if (!p) return closeDrillIn("hzp");
+      setSelected(p);
+      writeDrillParam("hzp", p.id, true);
+    },
+    [writeDrillParam, closeDrillIn]
+  );
+  const openInitiativeView = useCallback(
+    (i: HorizonInitiative) => {
+      setOpenInitiative(i);
+      writeDrillParam("hzi", i.id, true);
+    },
+    [writeDrillParam]
+  );
+
+  // Back/forward: restore drill-in state from the URL. Running on mount and
+  // whenever data changes also resolves deep links once data is available.
+  useEffect(() => {
+    if (!syncUrl || typeof window === "undefined") return;
+    const sync = () => {
+      const { p, i } = readUrlState();
+      setSelected((cur) =>
+        p ? (cur?.id === p ? cur : data.projects.find((x) => x.id === p) ?? null) : null
+      );
+      setOpenInitiative((cur) =>
+        i ? (cur?.id === i ? cur : data.initiatives.find((x) => x.id === i) ?? null) : null
+      );
+    };
+    sync();
+    window.addEventListener("popstate", sync);
+    return () => window.removeEventListener("popstate", sync);
+  }, [syncUrl, data]);
 
   // Measure the canvas area; below 768px switch to the vertical now-list.
   const rootRef = useRef<HTMLDivElement>(null);
@@ -123,7 +188,7 @@ export function HorizonRoadmap(props: HorizonRoadmapProps) {
         const url = new URL(window.location.href);
         url.searchParams.set("hzt", String(Math.round(centerTime)));
         url.searchParams.set("hzz", zoom);
-        window.history.replaceState(null, "", url);
+        window.history.replaceState(window.history.state, "", url);
       }, 300);
     },
     [syncUrl]
@@ -159,8 +224,8 @@ export function HorizonRoadmap(props: HorizonRoadmapProps) {
       style={{ height: props.height ?? 560 }}
       onKeyDown={(e) => {
         if (e.key === "Escape") {
-          setSelected(null);
-          setOpenInitiative(null);
+          if (openInitiative) closeDrillIn("hzi");
+          else if (selected) closeDrillIn("hzp");
         }
       }}
     >
@@ -227,11 +292,11 @@ export function HorizonRoadmap(props: HorizonRoadmapProps) {
       </header>
       {isMobile ? (
         <div className="hz-body hz-body--mobile">
-          <NowList projects={visibleProjects} now={now} onSelect={setSelected} />
+          <NowList projects={visibleProjects} now={now} onSelect={openProject} />
         </div>
       ) : (
         <div className="hz-body">
-          <Rail layout={layout} onOpenInitiative={setOpenInitiative} />
+          <Rail layout={layout} onOpenInitiative={openInitiativeView} />
           <div className="hz-canvas" ref={canvasRef}>
             {dims.w > 0 && (
               <Timeline
@@ -245,14 +310,14 @@ export function HorizonRoadmap(props: HorizonRoadmapProps) {
                 release={data.release}
                 uid={uid}
                 selectedId={selected?.id}
-                onSelect={setSelected}
+                onSelect={openProject}
               />
             )}
             {showTray && !props.loading && (
               <UnscheduledTray
                 projects={layout.unscheduled}
                 hasScheduled={hasScheduled}
-                onSelect={setSelected}
+                onSelect={openProject}
               />
             )}
           </div>
@@ -263,7 +328,7 @@ export function HorizonRoadmap(props: HorizonRoadmapProps) {
           project={selected}
           detailMode={detailMode}
           showLinearLinks={showLinearLinks}
-          onClose={() => setSelected(null)}
+          onClose={() => closeDrillIn("hzp")}
         />
       )}
       {openInitiative && (
@@ -272,7 +337,7 @@ export function HorizonRoadmap(props: HorizonRoadmapProps) {
           initiative={openInitiative}
           now={now}
           showLinearLinks={showLinearLinks}
-          onClose={() => setOpenInitiative(null)}
+          onClose={() => closeDrillIn("hzi")}
         />
       )}
     </div>

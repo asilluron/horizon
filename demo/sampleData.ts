@@ -45,7 +45,7 @@ const reportingIssues: HorizonIssue[] = [
   { id: "r6", identifier: "RPT-106", title: "Dashboard layout + saved-report browser UI", state: "in_progress",
     startedAt: dt(-22, 10), estimate: 5, blockedByIds: ["r4", "r5"] },
   { id: "r7", identifier: "RPT-107", title: "CSV export worker", state: "in_progress",
-    startedAt: dt(-12, 13), estimate: 3, blockedByIds: ["r3"] },
+    stateName: "QA", startedAt: dt(-12, 13), estimate: 3, blockedByIds: ["r3"] },
   { id: "r8", identifier: "RPT-108", title: "Scheduled email reports", state: "in_progress",
     startedAt: dt(-6, 9), estimate: 3, blockedByIds: ["r4"] },
   { id: "r9", identifier: "RPT-109", title: "PDF export", state: "todo", estimate: 2, blockedByIds: ["r7"] },

@@ -10,6 +10,8 @@
   --hz-green: #4d8a6a;
   --hz-amber: #c9913d;
   --hz-red: #b5544d;
+  --hz-purple: #7d5fae;
+  --hz-purple-light: #a78fd0;
   --hz-mist: #8a94a0;
 
   --hz-font-display: "Archivo", "Archivo SemiExpanded", system-ui, sans-serif;
@@ -855,9 +857,15 @@
 .hz-iv-bar--progress {
   fill: var(--hz-ember);
 }
+.hz-iv-bar--qa {
+  fill: var(--hz-purple);
+}
 .hz-iv-pulse {
   fill: var(--hz-ember-light);
   animation: hz-shimmer 1.4s ease-in-out infinite;
+}
+.hz-iv-pulse--qa {
+  fill: var(--hz-purple-light);
 }
 .hz-iv-queued {
   fill: none;
